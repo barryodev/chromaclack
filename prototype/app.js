@@ -7,11 +7,11 @@ import {
 	STARTING_COLOUR,
 	componentSequence,
 	cssColour,
+	edgeColourOn,
 	hexOf,
 	hslText,
 	openingPage,
 	pageColour,
-	readableTextOn,
 	rgbText,
 	roundedRgb,
 	valueAt
@@ -68,16 +68,16 @@ function paintColour() {
 }
 
 /*
-	Paint the page background with the mixed colour, and pick the text colour that reads on it.
+	Paint the page background with the mixed colour, and pick the edge colour that shows on it.
 
 	Reads `colour`, the mixed colour as { hue, saturation, lightness }. Sets --colour on <html> to its CSS
-	hsl(), and data-text to 'black' or 'white' from readableTextOn. The CSS draws the tabs, the clacker's
-	rim and the readout from those. Returns nothing.
+	hsl(), and data-edge to 'black' or 'white' from edgeColourOn. The CSS draws the clacker's rim, the flap
+	borders and the focus outlines from data-edge. Returns nothing.
 */
 function paintBackground() {
 	const root = document.documentElement;
 	root.style.setProperty('--colour', cssColour(colour));
-	root.dataset.text = readableTextOn(colour);
+	root.dataset.edge = edgeColourOn(colour);
 }
 
 /*

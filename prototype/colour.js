@@ -174,14 +174,14 @@ export function rgbText({ red, green, blue }) {
 }
 
 /*
-	The text colour that reads best on `colour`.
+	The colour for edges drawn straight on `colour`, such as the clacker's rim, so they show against it.
 
 	`colour` is { hue, saturation, lightness } as in hslToRgb. It isn't changed.
 
 	Returns 'black' or 'white', whichever has the higher contrast against `colour`, as the WCAG guidelines
 	measure it.
 */
-export function readableTextOn(colour) {
+export function edgeColourOn(colour) {
 	const luminance = relativeLuminance(hslToRgb(colour));
 	const blackContrast = (luminance + 0.05) / 0.05;
 	const whiteContrast = 1.05 / (luminance + 0.05);
