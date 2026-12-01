@@ -6,12 +6,12 @@ import {
 	STARTING_COLOUR,
 	componentSequence,
 	cssColour,
+	edgeColourOn,
 	hexOf,
 	hslText,
 	hslToRgb,
 	openingPage,
 	pageColour,
-	readableTextOn,
 	relativeLuminance,
 	rgbText,
 	roundedRgb,
@@ -90,11 +90,11 @@ test('no saturation gives a grey whatever the hue, and the ends of lightness giv
 	assert.deepEqual(hslToRgb({ hue: 90, saturation: 100, lightness: 100 }), { red: 1, green: 1, blue: 1 });
 });
 
-test('pale colours get black text and deep ones white', () => {
-	assert.equal(readableTextOn({ hue: 0, saturation: 0, lightness: 100 }), 'black');
-	assert.equal(readableTextOn({ hue: 60, saturation: 100, lightness: 50 }), 'black');
-	assert.equal(readableTextOn({ hue: 0, saturation: 0, lightness: 0 }), 'white');
-	assert.equal(readableTextOn({ hue: 240, saturation: 100, lightness: 50 }), 'white');
+test('pale colours get black edges and deep ones white', () => {
+	assert.equal(edgeColourOn({ hue: 0, saturation: 0, lightness: 100 }), 'black');
+	assert.equal(edgeColourOn({ hue: 60, saturation: 100, lightness: 50 }), 'black');
+	assert.equal(edgeColourOn({ hue: 0, saturation: 0, lightness: 0 }), 'white');
+	assert.equal(edgeColourOn({ hue: 240, saturation: 100, lightness: 50 }), 'white');
 });
 
 test('each primary weighs what WCAG gives it, from nothing for black to all of it for white', () => {

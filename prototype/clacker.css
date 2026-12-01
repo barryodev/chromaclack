@@ -19,22 +19,18 @@
 
 /*
 	Edges drawn straight on the mixed colour: the clacker's rim, the flap borders and the focus outlines.
-	app.js sets data-text to whichever of black or white reads best on it. The debug panel keeps the theme
+	app.js sets data-edge to whichever of black or white reads best on it. The debug panel keeps the theme
 	above, because it has its own background.
 */
 :root,
-:root[data-text='black'] {
-	--on-colour: #16181d;
-	--on-colour-soft: rgb(22 24 29 / 0.7);
-	--on-colour-faint: rgb(22 24 29 / 0.12);
-	--on-colour-edge: rgb(22 24 29 / 0.45);
+:root[data-edge='black'] {
+	--edge-colour: #16181d;
+	--edge-colour-soft: rgb(22 24 29 / 0.45);
 }
 
-:root[data-text='white'] {
-	--on-colour: #ffffff;
-	--on-colour-soft: rgb(255 255 255 / 0.8);
-	--on-colour-faint: rgb(255 255 255 / 0.16);
-	--on-colour-edge: rgb(255 255 255 / 0.55);
+:root[data-edge='white'] {
+	--edge-colour: #ffffff;
+	--edge-colour-soft: rgb(255 255 255 / 0.55);
 }
 
 /*
@@ -115,7 +111,7 @@ main {
 }
 
 .tabs button:focus-visible {
-	outline: 2px solid var(--on-colour);
+	outline: 2px solid var(--edge-colour);
 	outline-offset: 2px;
 }
 
@@ -126,7 +122,7 @@ main {
 }
 
 /*
-	The clacker's edge, so it doesn't vanish into a background of its own colour: a thin rim in the text
+	The clacker's edge, so it doesn't vanish into a background of its own colour: a thin rim in the edge
 	colour, then a soft shadow beneath. Both follow the flaps' drawn shape. The filter sits here and not on
 	.clacker, because a filter on .clacker would flatten its 3D flaps.
 */
@@ -135,7 +131,7 @@ main {
 	align-items: center;
 	justify-content: center;
 	padding: 3rem;
-	filter: drop-shadow(0 0 1px var(--on-colour-edge)) drop-shadow(0 0.5rem 1rem rgb(0 0 0 / 0.3));
+	filter: drop-shadow(0 0 1px var(--edge-colour-soft)) drop-shadow(0 0.5rem 1rem rgb(0 0 0 / 0.3));
 }
 
 /* Clacker */
@@ -164,7 +160,7 @@ main {
 }
 
 .clacker:focus-visible {
-	outline: 2px solid var(--on-colour);
+	outline: 2px solid var(--edge-colour);
 	outline-offset: 4px;
 }
 
@@ -212,8 +208,8 @@ main {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	/* In the text colour, so each tier's edge shows even when its page is close to the background. */
-	border: 1px solid var(--on-colour);
+	/* In the edge colour, so each tier's edge shows even when its page is close to the background. */
+	border: 1px solid var(--edge-colour);
 	background: var(--page-colour, var(--field));
 	color: #111;
 	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -281,7 +277,7 @@ main {
 }
 
 .readout-value:focus-visible {
-	outline: 2px solid var(--on-colour);
+	outline: 2px solid var(--edge-colour);
 	outline-offset: 2px;
 }
 
