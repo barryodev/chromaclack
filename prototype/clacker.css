@@ -167,7 +167,7 @@ main {
 /*
 	JS sets --drawn-angle on every flap each frame, in degrees as a plain number:
 	0 would lie flat in the start half and 180 flat in the end half. drawnAngle()
-	in clacker.js explains how it's worked out from the hinge angle and rest
+	in swipePhysics.js explains how it's worked out from the hinge angle and rest
 	tilt. The flap turns about its hinge, the edge on the clacker's centre line.
 	The leading translateZ is the flap's --lift, also set by JS: each tier sits a
 	hair further away than the one in front of it and the moving flap a hair

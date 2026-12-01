@@ -1,4 +1,4 @@
-import { clamp, lerp, springAtRest, stepDampedSpring } from './maths.js';
+import { clamp, lerp, springAtRest, stepDampedSpring } from '../maths.js';
 import {
 	createPageReporter,
 	hasPage,
@@ -11,7 +11,7 @@ import {
 	swipeShownPage,
 	ticksToLimits,
 	tierFlapIndex
-} from './pages.js';
+} from '../pages.js';
 import {
 	BOUNCE_DAMPING,
 	BOUNCE_SWING_MS,
@@ -28,8 +28,8 @@ import {
 	loosenessAt,
 	movingTravel,
 	tierSlides
-} from './rolodex.js';
-import { addToReleaseWindow, windowVelocity } from './sampling.js';
+} from '../rolodex.js';
+import { addToReleaseWindow, windowVelocity } from '../sampling.js';
 import {
 	SEAT_SPEED,
 	SPIN_DETENT_DEGREES,
@@ -43,7 +43,7 @@ import {
 	spinDownTime,
 	spinDownTimeTo,
 	stepSpinSeat
-} from './spinPhysics.js';
+} from '../spinPhysics.js';
 import {
 	COAST_DEGREES_PER_PIXEL,
 	DRAG_DEGREES_PER_PIXEL,
@@ -60,7 +60,7 @@ import {
 	swipeRange,
 	tickBounds,
 	toppleMotion
-} from './swipePhysics.js';
+} from '../swipePhysics.js';
 
 // Rest tilt in degrees, one per tier from front (tier 0) to back. Tiers further back lean less.
 const REST_TILTS = [42, 36, 30];

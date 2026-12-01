@@ -42,7 +42,7 @@ export function flapRandom(flapIndex, salt) {
 
 	`inertia` is the inertia in progress, or null if there's none. Once the flap passes its fall point, its
 	`fall` says when the flap started falling, how hard gravity pulls it, and which end of the tick it falls
-	to (see updateFall in clacker.js). `travel` is how far the swipe has turned flaps over the hinge since it
+	to (see updateFall in clacker/clacker.js). `travel` is how far the swipe has turned flaps over the hinge since it
 	started, counted across ticks: 180° to a tick, counting up going forward and down going back.
 
 	Returns a travel in the same degrees. Until the flap falls, it's `travel` itself. Once the flap falls,
