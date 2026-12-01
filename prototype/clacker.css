@@ -18,8 +18,9 @@
 }
 
 /*
-	Text and edges drawn straight on the mixed colour. app.js sets data-text to whichever of black or white
-	reads best on it. The debug panel keeps the theme above, because it has its own background.
+	Edges drawn straight on the mixed colour: the clacker's rim, the flap borders and the focus outlines.
+	app.js sets data-text to whichever of black or white reads best on it. The debug panel keeps the theme
+	above, because it has its own background.
 */
 :root,
 :root[data-text='black'] {
@@ -34,6 +35,15 @@
 	--on-colour-soft: rgb(255 255 255 / 0.8);
 	--on-colour-faint: rgb(255 255 255 / 0.16);
 	--on-colour-edge: rgb(255 255 255 / 0.55);
+}
+
+/*
+	Text sits on a dark backing of its own, so it reads on every mixed colour. Choosing black or white text
+	instead leaves a band of colours, such as mid blues, where neither reads well.
+*/
+:root {
+	--backing: rgb(0 0 0 / 0.8);
+	--on-backing: #ffffff;
 }
 
 * {
@@ -81,9 +91,8 @@ main {
 	display: flex;
 	gap: 0.25rem;
 	padding: 0.25rem;
-	border: 1px solid var(--on-colour-faint);
 	border-radius: 999px;
-	background: var(--on-colour-faint);
+	background: var(--backing);
 }
 
 .tabs button {
@@ -91,7 +100,7 @@ main {
 	border: 0;
 	border-radius: 999px;
 	background: transparent;
-	color: var(--on-colour);
+	color: var(--on-backing);
 	font: inherit;
 	/* The readout's size and colour, so the tab names read as well as the values. */
 	font-size: 0.9rem;
@@ -99,10 +108,10 @@ main {
 	cursor: pointer;
 }
 
-/* The selected tab is cut out of the text colour, so the mixed colour shows through as its label. */
+/* The selected tab turns the backing's colours round: dark text on a white pill. */
 .tabs button[aria-selected='true'] {
-	background: var(--on-colour);
-	color: var(--colour, var(--bg));
+	background: var(--on-backing);
+	color: #16181d;
 }
 
 .tabs button:focus-visible {
@@ -242,16 +251,15 @@ main {
 }
 
 /*
-	Readout: the mixed colour as numbers, drawn straight on it, so it takes the text colour. Each value is
-	a pill-shaped button, so it reads as something to tap. Monospace keeps each digit the same width as
-	the values tick.
+	Readout: the mixed colour as numbers. Each value is a pill-shaped button on the backing, so it reads as
+	something to tap. Monospace keeps each digit the same width as the values tick.
 */
 .readout {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	gap: 0.35rem;
-	color: var(--on-colour);
+	color: var(--on-backing);
 	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 	font-size: 0.9rem;
 }
@@ -266,7 +274,7 @@ main {
 	padding: 0.35rem 0.7rem;
 	border: 0;
 	border-radius: 999px;
-	background: var(--on-colour-faint);
+	background: var(--backing);
 	color: inherit;
 	font: inherit;
 	cursor: pointer;
@@ -277,13 +285,19 @@ main {
 	outline-offset: 2px;
 }
 
-/* The note under the readout keeps its height while hidden, so showing it doesn't shift the page. */
+/*
+	The note under the readout sits on the backing too. It keeps its height while hidden, so showing it
+	doesn't shift the page.
+*/
 .readout-note {
 	display: flex;
 	align-items: center;
 	gap: 0.3rem;
 	margin: 0;
-	color: var(--on-colour-soft);
+	padding: 0.25rem 0.6rem;
+	border-radius: 999px;
+	background: var(--backing);
+	color: var(--on-backing);
 	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 	font-size: 0.8rem;
 	opacity: 0;
