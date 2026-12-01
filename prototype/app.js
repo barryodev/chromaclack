@@ -1,7 +1,7 @@
 // The calling code: the toy around the clacker. It owns the tabs, the pages and the mixed colour, and the
 // clacker tells it when it moves.
 
-import { createClacker } from './clacker.js';
+import { createClacker } from './clacker/clacker.js';
 import {
 	COMPONENTS,
 	STARTING_COLOUR,

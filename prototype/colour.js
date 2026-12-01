@@ -1,7 +1,7 @@
 // The mixed colour and its components (see Colour in GLOSSARY.md). Hue is in degrees, and saturation and
 // lightness are percentages.
 
-import { SPIN_DETENT_DEGREES } from './spin.js';
+import { SPIN_DETENT_DEGREES } from './spinPhysics.js';
 
 /*
 	Components

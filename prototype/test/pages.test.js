@@ -15,8 +15,8 @@ import {
 	ticksToLimits,
 	tierFlapIndex
 } from '../pages.js';
-import { SPIN_DETENT_DEGREES } from '../spin.js';
-import { TICK_DEGREES } from '../swipe.js';
+import { SPIN_DETENT_DEGREES } from '../spinPhysics.js';
+import { TICK_DEGREES } from '../swipePhysics.js';
 
 const circular = { pageCount: 8, circular: true };
 const finite = { pageCount: 11, circular: false };

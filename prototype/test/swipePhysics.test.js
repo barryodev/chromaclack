@@ -22,7 +22,7 @@ import {
 	swipeRange,
 	tickBounds,
 	toppleMotion
-} from '../swipe.js';
+} from '../swipePhysics.js';
 
 test('completed ticks count whole ticks of travel, forward or backward', () => {
 	assert.equal(completedTicks(400), 2);

@@ -18,15 +18,15 @@
 
 				<div class="stage">
 					<!--
-						clacker.js builds the flaps inside this button (see the comment above
+						clacker/drawing.js builds the flaps inside this button (see the comment above
 						`flaps` there). To inspect or tweak them, select .clacker in DevTools.
 						Flaps are tagged data-tier or data-offstage.
 
 						Adjustable live in clacker.css: perspective, size, borders and radius.
-						Owned by clacker.js and overwritten on the next render: --drawn-angle
+						Owned by the clacker/ files and overwritten on the next render: --drawn-angle
 						(from hinge angle and rest tilt), --lift, --spin-angle and hidden.
-						Change those through the tuning constants in clacker.js and the modules it
-						imports, such as REST_TILTS in clacker.js and SEAT_SWING_MS in spin.js.
+						Change those through the tuning constants in the clacker/ files and the modules
+						they import, such as REST_TILTS in clacker/drawing.js and SEAT_SWING_MS in spinPhysics.js.
 					-->
 					<button
 						type="button"

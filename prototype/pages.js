@@ -22,8 +22,8 @@
 	forward tick carries the moving flap from the start half to the end half.
 */
 
-import { SPIN_DETENT_DEGREES, nearestDetent } from './spin.js';
-import { completedTicks } from './swipe.js';
+import { SPIN_DETENT_DEGREES, nearestDetent } from './spinPhysics.js';
+import { completedTicks } from './swipePhysics.js';
 
 /*
 	The page in the sequence that an unbounded page index stands for.

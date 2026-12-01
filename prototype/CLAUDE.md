@@ -13,13 +13,22 @@ A standalone HTML/JS/CSS version of the clacker, used to settle its CSS transfor
 
 Testing is split by the kind of code:
 
-- **Pure logic gets unit tests.** A function with no DOM access and no module-level state, such as colour conversion, page ↔ value mapping, or choosing landings, lives in an ES module in this folder, and `clacker.js` imports it. State held in a closure is fine, like the page reporter in `pages.js`. `clacker.js` keeps only the DOM, the clacker's state, pointer wiring, frame loops and rendering. `app.js`, the calling code, stays wiring, and any decision it needs goes into a tested module. A module's tests live in `test/<module>.test.js`, and they land in the same commit that adds or changes the function.
+- **Pure logic gets unit tests.** A function with no DOM access and no module-level state, such as colour conversion, page ↔ value mapping, or choosing landings, lives in an ES module at the top of this folder, and the `clacker/` files import it. State held in a closure is fine, like the page reporter in `pages.js`. The `clacker/` files keep only the DOM side: the clacker's state, pointer wiring, frame loops, drawing and the `?debug` panel. They get no unit tests. `app.js`, the calling code, stays wiring, and any decision it needs goes into a tested module. A module's tests live in `test/<module>.test.js`, and they land in the same commit that adds or changes the function.
+- **Test the decisions, not the glue.** Most of the `clacker/` code reads the state, calls a pure function, and writes the result back. Driving that through a test only restates the code. When a `clacker/` file holds a real decision, such as whether a falling flap has reached the stack, pull it out as a pure function and test that (see DAI-80).
 - **The only fakes are recording callbacks.** A test can pass in a spy, a function that records what it's called with, but never a fake DOM. A helper that two test files share goes in `test/testUtils.js`. Until then it sits just above the first test that uses it.
-- **DOM behaviour waits for the port.** Node has no DOM, so what only the browser can show, such as `clacker.js` calling the pure logic at the right moments, goes on the checklist in DAI-75, and gets integration tests in Phase 3.
+- **DOM behaviour waits for the port.** Node has no DOM, so what only the browser can show, such as the `clacker/` files calling the pure logic at the right moments, goes on the checklist in DAI-75, and gets integration tests in Phase 3.
 - **Tests check exact facts, never tuning values.** For example, a spring comes to rest or a coast lands on its target. "A hard flick coasts 9 ticks" is tuning, so it isn't tested.
 - **Feel is checked by eye.** Easing, falls, bounces, seats and step sizes get no verification tooling. Passing tests are never evidence that the feel is right.
 
 Run the tests from this folder with `node --test`. Node's built-in runner finds everything in `test/`, so there are still no dependencies and no `package.json`.
+
+## The clacker's files
+
+`clacker/clacker.js` holds the clacker's state on one `clacker` object, and exports `createClacker`. Each other file in `clacker/` looks after one job: the swipe, the spin, the bounces, drawing or the `?debug` panel.
+
+- **Each file exports a factory,** such as `createSwipe(clacker, { render, clack, ... })`. It takes the shared `clacker` object and the functions it calls from the other files, and returns the functions the others call. `clacker.js` sets every factory up in one block, so that block shows how the files connect. Factories use closures, not classes, because the files pass functions to each other and to event listeners, and a class method passed on its own loses `this`.
+- **What more than one file reads goes on the `clacker` object.** What only one file uses, such as its frame loop, stays private inside its factory.
+- **A `clacker/` file doesn't touch the page when it loads.** Only its factory reads `document` or `location`, so the file can be imported in Node for testing. `clacker.js` still runs the factories when it loads, until DAI-64 moves that into `createClacker`.
 
 ## Viewing
 
