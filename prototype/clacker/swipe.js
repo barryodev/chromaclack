@@ -33,8 +33,18 @@ import {
 } from '../swipePhysics.js';
 
 /*
-	The swipe on the vertical and horizontal tabs: the drag, inertia, looseness, and each flap's fall and
-	clack. Returns what the pointer wiring, loading and drawing call.
+	The swipe on the vertical and horizontal tabs, from press to landing.
+
+	A press starts a drag, or catches a flap that's still moving and keeps the ticks it has completed.
+	While the finger moves, travel follows it, held inside the limits. Letting go plans inertia to a
+	landing: a coast if friction can carry the flap there, or a topple if not. The inertia loop then
+	moves the flap each frame until it lands, and settle commits the pages it ticked through.
+
+	On the way, each tick holds its looseness from the speed it started at. Past its fall point, a loose
+	flap falls ahead of travel onto the stack, and clacks when it lands there, which starts a bounce.
+
+	Reads and changes clacker.state and clacker.pointer, and keeps the inertia loop private. Returns the
+	drag handlers for the pointer wiring, stopInertia and settle for loading, and tickLooseness for drawing.
 */
 export function createSwipe(
 	clacker,
