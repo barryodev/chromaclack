@@ -127,8 +127,8 @@ const bounces = []; // { half, clackedIndex, offset, velocity, rebound, grabbed 
 const lastEvents = { shown: null, current: null }; // For the ?debug panel.
 
 /*
-	Everything the clacker holds, in one object the sections share. It's the
-	page's one clacker, until DAI-64 gives each clacker its own state.
+	Everything the clacker holds, in one object the clacker/ files share. It's
+	the page's one clacker, until DAI-64 gives each clacker its own state.
 */
 const clacker = {
 	element: null, // Set by createClacker.
@@ -185,7 +185,8 @@ function startFrameLoop(onFrame) {
 	return loop;
 }
 
-// The sections, each given what it needs from the others.
+// Each file in clacker/ looks after one job, such as the swipe or the bounces, and exports a factory
+// function that sets it up. They're set up here, and each is handed the functions it calls from the others.
 const { clack, grabBounces } = createBounces(clacker, { render, startFrameLoop });
 const { startSwipe, dragSwipe, releaseSwipe, stopInertia, settle, tickLooseness } = createSwipe(clacker, {
 	render,
