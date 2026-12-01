@@ -100,12 +100,16 @@ function startFrameLoop(onFrame) {
 // Each file in clacker/ looks after one job, such as the swipe or the bounces, and exports a factory
 // function that sets it up. They're set up here, and each is handed the functions it calls from the others.
 const { clack, grabBounces } = createBounces(clacker, { render, startFrameLoop });
+
 const { startSwipe, dragSwipe, releaseSwipe, stopInertia, settle, tickLooseness } =
 	createSwipe(clacker, { render, startFrameLoop, clack, grabBounces, travelPage, drawnHingeAngle });
+
 const { startSpin, dragSpin, releaseSpin, stopSpinMotion, resetSpin, spinHeading, seatDetent } =
 	createSpin(clacker, { render, startFrameLoop });
+
 const { renderFlaps, flapsBackToFront } =
 	createDrawing(clacker, { facePage, drawnHingeAngle, tickLooseness, pageAt });
+
 const { renderDebug, timeScale } = createDebug(clacker, { render, shownPage, tickLooseness });
 
 // The content of the page at an unbounded page index, or null past a limit, where there's no page.
