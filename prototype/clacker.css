@@ -208,7 +208,6 @@ main {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	/* In the edge colour, so each tier's edge shows even when its page is close to the background. */
 	border: 1px solid var(--edge-colour);
 	background: var(--page-colour, var(--field));
 	color: #111;
