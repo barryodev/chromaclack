@@ -75,6 +75,7 @@ export function createSwipe(
 		grabBounces([travelPage(), travelPage() - 1]);
 		state.phase = 'dragging';
 		state.velocity = 0;
+		holdTickLooseness();
 	}
 
 	// Keep the completed ticks, and pick the flap up where it's drawn.
@@ -108,6 +109,7 @@ export function createSwipe(
 			clacker.pointer.start = position - state.travel / clacker.pointer.degreesPerPixel;
 		}
 		state.velocity = windowVelocity(clacker.pointer.samples) * clacker.pointer.degreesPerPixel;
+		holdTickLooseness();
 	}
 
 	// The travel this swipe can reach from the current page, up to the limits (see swipeRange).
@@ -174,6 +176,7 @@ export function createSwipe(
 			: toppleMotion(inertia, state.target, inertia.elapsedMs);
 		state.travel = motion.travel;
 		state.velocity = motion.velocity;
+		holdTickLooseness();
 		checkClack(inertia, motion.landed);
 		// Both motions stop on the target, so settling there doesn't move the flap.
 		if (motion.landed) settle(state.target / TICK_DEGREES);
@@ -181,18 +184,28 @@ export function createSwipe(
 	}
 
 	/*
-		The looseness of the tick in progress. It's sampled from the flap's speed
-		as the tick starts and held until it ends, so a tick's shape never changes
-		partway through. A tick is known by the shown page and its direction.
+		Hold the looseness of the tick in progress. It's sampled from the flap's speed as the tick starts
+		and held until it ends, so a tick's shape never changes partway through. A tick is known by the
+		page travel has reached and its direction. The swipe calls this each time it moves travel or sets
+		the speed. Changes state.heldLooseness when a new tick has started, and nothing otherwise.
 	*/
-	function tickLooseness() {
+	function holdTickLooseness() {
 		const page = travelPage();
 		const forward = hingeAngle(state.travel) >= 0;
 		const held = state.heldLooseness;
 		if (held?.page !== page || held.forward !== forward) {
 			state.heldLooseness = { page, forward, looseness: loosenessAt(Math.abs(state.velocity)) };
 		}
-		return state.heldLooseness.looseness;
+	}
+
+	// Read the looseness of the tick in progress, without changing anything. At rest, with no tick held,
+	// it's the looseness at the flap's speed now.
+	function tickLooseness() {
+		if (state.heldLooseness) {
+			return state.heldLooseness.looseness;
+		} else {
+			return loosenessAt(Math.abs(state.velocity));
+		}
 	}
 
 	// A flap's own fall point, pull and clack strength (see Fall and Clack in GLOSSARY.md). They come from its
@@ -226,8 +239,6 @@ export function createSwipe(
 		if (covered < fallPoint * TICK_DEGREES) {
 			return;
 		}
-		// In the tick the swipe was let go in, rendering the drag already held its looseness, so asking for it
-		// here changes nothing.
 		const looseness = fallLooseness({
 			releaseStart: inertia.start,
 			low,

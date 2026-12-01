@@ -115,7 +115,7 @@ const state = {
 	velocity: 0, // °/ms, forward positive
 	target: 0, // The travel inertia settles on, a whole number of ticks.
 	inertia: null, // { start, velocity, releaseLooseness, coasts, frictionScale, durationMs, elapsedMs, fall }
-	heldLooseness: null, // { page, forward, looseness } for the tick in progress, see tickLooseness.
+	heldLooseness: null, // { page, forward, looseness } for the tick in progress, see holdTickLooseness.
 	releaseSpeed: 0, // px/ms, the last swipe's release speed, for the ?debug panel.
 	spinAngle: 0,
 	spinVelocity: 0, // °/ms, clockwise positive
