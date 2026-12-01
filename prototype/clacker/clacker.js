@@ -76,9 +76,6 @@ const GESTURE_HINTS = {
 	spin: 'spin'
 };
 
-// The page's one clacker, until DAI-64 gives each clacker its own state. createClacker sets it up.
-let clacker = null;
-
 // Build one flap with a front and back side. `dataset` tags it so it's easy to find in DevTools.
 function createFlap(name, lift, dataset = {}) {
 	const element = document.createElement('div');
@@ -157,10 +154,23 @@ const state = {
 	spinDetent: 0 // The detent the seat pulls towards.
 };
 
-let sequence = null; // { pageCount, circular, pageContent } from the calling code, see load.
-let reporter = null; // Tells the calling code about page events. render() feeds it each frame.
+const bounces = []; // { half, clackedIndex, offset, velocity, rebound, grabbed }, see Clack below.
 const lastEvents = { shown: null, current: null }; // For the ?debug panel.
-let pointer = null;
+
+/*
+	Everything the clacker holds, in one object the sections share. It's the
+	page's one clacker, until DAI-64 gives each clacker its own state.
+*/
+const clacker = {
+	element: null, // Set by createClacker.
+	state,
+	sequence: null, // { pageCount, circular, pageContent } from the calling code, see load.
+	reporter: null, // Tells the calling code about page events. render() feeds it each frame.
+	pointer: null, // The drag in progress, or null.
+	bounces,
+	lastEvents
+};
+
 let inertiaLoop = null;
 let spinLoop = null;
 let slowMo = false; // Only the ?debug panel can turn this on.
@@ -209,8 +219,8 @@ function startFrameLoop(onFrame) {
 
 // The content of the page at an unbounded page index, or null past a limit, where there's no page.
 function pageAt(index) {
-	if (hasPage(index, sequence)) {
-		return sequence.pageContent(sequencePage(index, sequence));
+	if (hasPage(index, clacker.sequence)) {
+		return clacker.sequence.pageContent(sequencePage(index, clacker.sequence));
 	} else {
 		return null;
 	}
@@ -234,7 +244,7 @@ function shownPage() {
 // or the next one along while the spin has a heading.
 function facePage() {
 	if (state.mode === 'spin') {
-		return spinFacePage(shownPage(), spinHeading(), sequence);
+		return spinFacePage(shownPage(), spinHeading(), clacker.sequence);
 	} else {
 		return travelPage();
 	}
@@ -288,7 +298,7 @@ function startSwipe(event) {
 	// Offset the start so the drag carries on from the caught flap's travel. It's 0 when idle.
 	const start = position - state.travel / degreesPerPixel;
 	const samples = [{ position, time: event.timeStamp }];
-	pointer = { id: event.pointerId, start, degreesPerPixel, samples };
+	clacker.pointer = { id: event.pointerId, start, degreesPerPixel, samples };
 	// Either flap at the hinge could end up under the finger, depending on which way the drag goes.
 	grabBounces([travelPage(), travelPage() - 1]);
 	state.phase = 'dragging';
@@ -310,7 +320,7 @@ function catchFlap() {
 
 	`event` is a pointermove from the finger that started the swipe. Sets state.travel from how far the
 	finger has moved, clamped to the swipe's range, and state.velocity from its recent speed. While the
-	drag is held at a limit, pointer.start moves along with the finger.
+	drag is held at a limit, clacker.pointer.start moves along with the finger.
 */
 function dragSwipe(event) {
 	// Phones batch several moves into one event. The coalesced ones give the release window more samples.
@@ -319,38 +329,38 @@ function dragSwipe(event) {
 	const position = axisPosition(event);
 	// A drag can tick through pages by itself, as far as inertia could land.
 	const range = currentSwipeRange();
-	const draggedTravel = (position - pointer.start) * pointer.degreesPerPixel;
+	const draggedTravel = (position - clacker.pointer.start) * clacker.pointer.degreesPerPixel;
 	state.travel = clamp(draggedTravel, range.lowest, range.highest);
 	// Held at a limit, the start moves with the finger, so turning back moves the flap straight away.
 	if (state.travel !== draggedTravel) {
-		pointer.start = position - state.travel / pointer.degreesPerPixel;
+		clacker.pointer.start = position - state.travel / clacker.pointer.degreesPerPixel;
 	}
-	state.velocity = windowVelocity(pointer.samples) * pointer.degreesPerPixel;
+	state.velocity = windowVelocity(clacker.pointer.samples) * clacker.pointer.degreesPerPixel;
 }
 
 // The travel this swipe can reach from the current page, up to the limits (see swipeRange).
 function currentSwipeRange() {
-	return swipeRange(ticksToLimits(state.page, sequence));
+	return swipeRange(ticksToLimits(state.page, clacker.sequence));
 }
 
 function addSample(event) {
 	const sample = { position: axisPosition(event), time: event.timeStamp };
-	pointer.samples = addToReleaseWindow(pointer.samples, sample);
+	clacker.pointer.samples = addToReleaseWindow(clacker.pointer.samples, sample);
 }
 
 /*
 	Let go of the swipe, and set the flap coasting or toppling to a landing.
 
 	`event` is the pointerup or pointercancel that ends the swipe. Works out the release speed from the
-	finger's recent samples, plans inertia to a landing inside the limits, and starts it. Clears pointer.
+	finger's recent samples, plans inertia to a landing inside the limits, and starts it. Clears clacker.pointer.
 */
 function releaseSwipe(event) {
 	// The lift's own sample shows if the finger stopped before lifting. A cancel's position isn't reliable.
 	if (event.type === 'pointerup') addSample(event);
-	const releaseVelocity = windowVelocity(pointer.samples);
+	const releaseVelocity = windowVelocity(clacker.pointer.samples);
 	state.velocity = releaseVelocity * COAST_DEGREES_PER_PIXEL;
 	state.releaseSpeed = Math.abs(releaseVelocity);
-	pointer = null;
+	clacker.pointer = null;
 	const normalFriction = event.pointerType === 'mouse' ? MOUSE_FRICTION : 1;
 	// A landing past a limit isn't offered, so a flick that would coast past one lands on it instead.
 	const landings = landingsWithin(currentSwipeRange());
@@ -421,7 +431,7 @@ function tickLooseness() {
 // A flap's own fall point, pull and clack strength (see Fall and Clack in GLOSSARY.md). They come from its
 // page in the sequence, so the flap moves the same way each time it comes round a circular sequence.
 function ownFlapRandom(flapIndex, salt) {
-	return flapRandom(sequencePage(flapIndex, sequence), salt);
+	return flapRandom(sequencePage(flapIndex, clacker.sequence), salt);
 }
 
 /*
@@ -474,7 +484,6 @@ function updateFall(inertia) {
 	carries on when the moving flap hands over to a tier at the end of a tick.
 	Bounces run on their own frame loop, so they carry on after settle.
 */
-const bounces = []; // { half, clackedIndex, offset, velocity, rebound, grabbed }
 let bounceLoop = null;
 
 // Clack once the falling flap reaches the stack, or once travel gets there first or inertia lands.
@@ -546,7 +555,7 @@ function settle(pageDelta) {
 // Spin
 
 function pointerAngle(event) {
-	const { centre } = pointer;
+	const { centre } = clacker.pointer;
 	return (Math.atan2(event.clientY - centre.y, event.clientX - centre.x) * 180) / Math.PI;
 }
 
@@ -556,17 +565,17 @@ function startSpin(event) {
 	stopSpinMotion();
 	state.spinVelocity = 0;
 	state.spinDown = null;
-	const rect = clacker.getBoundingClientRect();
-	pointer = {
+	const rect = clacker.element.getBoundingClientRect();
+	clacker.pointer = {
 		id: event.pointerId,
 		centre: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
 		// The layout width, since a turned clacker's bounding box is wider than the clacker.
-		rimRadius: clacker.offsetWidth / 2,
+		rimRadius: clacker.element.offsetWidth / 2,
 		samples: [],
 		// A press has no heading until the finger turns the clacker.
 		dragHeading: { heading: 0, anchor: state.spinAngle }
 	};
-	pointer.lastAngle = pointerAngle(event);
+	clacker.pointer.lastAngle = pointerAngle(event);
 	addSpinSample(event);
 	state.phase = 'dragging';
 }
@@ -576,25 +585,25 @@ function startSpin(event) {
 
 	`event` is a pointermove from the finger that started the spin. Turns state.spinAngle 1:1 with the
 	finger's angle round the centre, but no further than a limit. Samples the finger for the release speed,
-	and moves pointer.lastAngle to the finger's angle. That carries on while the clacker is held at a limit,
-	so turning back moves it straight away. Updates pointer.dragHeading from the turned angle, so a drag
-	held at a limit keeps its heading.
+	and moves clacker.pointer.lastAngle to the finger's angle. That carries on while the clacker is held at a
+	limit, so turning back moves it straight away. Updates clacker.pointer.dragHeading from the turned angle,
+	so a drag held at a limit keeps its heading.
 */
 function dragSpin(event) {
 	// Phones batch several moves into one event. The coalesced ones give the release window more samples.
 	const moves = event.getCoalescedEvents?.() ?? [];
 	for (const move of moves.length > 0 ? moves : [event]) addSpinSample(move);
 	const angle = pointerAngle(event);
-	const range = spinRange(sequence);
-	const turnedAngle = state.spinAngle + shortestTurn(pointer.lastAngle, angle);
+	const range = spinRange(clacker.sequence);
+	const turnedAngle = state.spinAngle + shortestTurn(clacker.pointer.lastAngle, angle);
 	state.spinAngle = clamp(turnedAngle, range.lowest, range.highest);
-	pointer.lastAngle = angle;
-	pointer.dragHeading = dragHeading(pointer.dragHeading, state.spinAngle);
+	clacker.pointer.lastAngle = angle;
+	clacker.pointer.dragHeading = dragHeading(clacker.pointer.dragHeading, state.spinAngle);
 }
 
 function addSpinSample(event) {
 	const sample = { x: event.clientX, y: event.clientY, time: event.timeStamp };
-	pointer.samples = addToReleaseWindow(pointer.samples, sample);
+	clacker.pointer.samples = addToReleaseWindow(clacker.pointer.samples, sample);
 }
 
 /*
@@ -612,11 +621,11 @@ function addSpinSample(event) {
 function releaseSpin(event) {
 	// The lift's own sample shows if the finger stopped before lifting. A cancel's position isn't reliable.
 	if (event.type === 'pointerup') addSpinSample(event);
-	const releaseRimSpeed = rimSpeed(pointer.samples, pointer.centre);
+	const releaseRimSpeed = rimSpeed(clacker.pointer.samples, clacker.pointer.centre);
 	state.releaseSpeed = Math.abs(releaseRimSpeed);
-	const releaseVelocity = ((releaseRimSpeed / pointer.rimRadius) * 180) / Math.PI;
-	state.spinVelocity = heldReleaseVelocity(state.spinAngle, releaseVelocity, spinRange(sequence));
-	pointer = null;
+	const releaseVelocity = ((releaseRimSpeed / clacker.pointer.rimRadius) * 180) / Math.PI;
+	state.spinVelocity = heldReleaseVelocity(state.spinAngle, releaseVelocity, spinRange(clacker.sequence));
+	clacker.pointer = null;
 	if (Math.abs(state.spinVelocity) > SEAT_SPEED) {
 		startSpinDown();
 	} else {
@@ -637,7 +646,7 @@ function releaseSpin(event) {
 */
 function startSpinDown() {
 	const speed = Math.abs(state.spinVelocity);
-	const range = spinRange(sequence);
+	const range = spinRange(clacker.sequence);
 	const limit = state.spinVelocity > 0 ? range.highest : range.lowest;
 	state.phase = 'spin-down';
 	state.spinDown = {
@@ -684,7 +693,7 @@ function startSeat() {
 	const speed = Math.abs(state.spinVelocity);
 	const stopDistance = spinDownDistance(speed, spinDownTime(speed, 0));
 	const naturalStop = state.spinAngle + Math.sign(state.spinVelocity) * stopDistance;
-	seatInto(seatAim(naturalStop, spinRange(sequence)));
+	seatInto(seatAim(naturalStop, spinRange(clacker.sequence)));
 }
 
 // Start seating into `detent`, an angle in degrees, carrying on at the spin's velocity. Ends any spin-down.
@@ -707,7 +716,7 @@ function startSpinMotion() {
 // The spin heading (see GLOSSARY.md): the drag's while dragging, the way a spin-down turns, and 0 otherwise.
 function spinHeading() {
 	if (state.phase === 'dragging') {
-		return pointer.dragHeading.heading;
+		return clacker.pointer.dragHeading.heading;
 	} else if (state.phase === 'spin-down') {
 		return Math.sign(state.spinVelocity);
 	} else {
@@ -746,7 +755,7 @@ function stopSpinMotion() {
 */
 function stepSeat(frameMs) {
 	const seat = { angle: state.spinAngle, velocity: state.spinVelocity, detent: state.spinDetent };
-	const stepped = stepSpinSeat(seat, frameMs, spinRange(sequence));
+	const stepped = stepSpinSeat(seat, frameMs, spinRange(clacker.sequence));
 	if (stepped.atRest) {
 		state.page = spinShownPage(state.spinDetent, null);
 		state.spinAngle = state.spinDetent;
@@ -762,10 +771,10 @@ function stepSeat(frameMs) {
 
 // Until the first load() there are no pages, so the clacker ignores input, just as render() draws nothing.
 function pressPointer(event) {
-	if (pointer || event.button !== 0 || !sequence) {
+	if (clacker.pointer || event.button !== 0 || !clacker.sequence) {
 		return;
 	}
-	clacker.setPointerCapture(event.pointerId);
+	clacker.element.setPointerCapture(event.pointerId);
 	if (state.mode === 'spin') startSpin(event);
 	else startSwipe(event);
 	render();
@@ -773,7 +782,7 @@ function pressPointer(event) {
 
 // A pointer moving drags the spin or the swipe it started. Any other pointer is ignored.
 function movePointer(event) {
-	if (!pointer || event.pointerId !== pointer.id) {
+	if (!clacker.pointer || event.pointerId !== clacker.pointer.id) {
 		return;
 	}
 	if (state.mode === 'spin') dragSpin(event);
@@ -783,7 +792,7 @@ function movePointer(event) {
 
 // A pointer lifting or being cancelled releases the drag, and a spin or a swipe handles its own release.
 function endPointer(event) {
-	if (!pointer || event.pointerId !== pointer.id) {
+	if (!clacker.pointer || event.pointerId !== clacker.pointer.id) {
 		return;
 	}
 	if (state.mode === 'spin') releaseSpin(event);
@@ -801,11 +810,13 @@ function endPointer(event) {
 	they change shows in the same frame.
 */
 export function createClacker(element, { onShownPage, onCurrentPage } = {}) {
-	if (clacker) throw new Error('The prototype has one clacker, until DAI-64 gives each its own state.');
-	clacker = element;
-	clacker.append(...flapsBackToFront.map((flap) => flap.element));
+	if (clacker.element) {
+		throw new Error('The prototype has one clacker, until DAI-64 gives each its own state.');
+	}
+	clacker.element = element;
+	clacker.element.append(...flapsBackToFront.map((flap) => flap.element));
 	// Each handler also records its event for the ?debug panel.
-	reporter = createPageReporter({
+	clacker.reporter = createPageReporter({
 		onShownPage(event) {
 			lastEvents.shown = event;
 			onShownPage?.(event);
@@ -815,10 +826,10 @@ export function createClacker(element, { onShownPage, onCurrentPage } = {}) {
 			onCurrentPage?.(event);
 		}
 	});
-	clacker.addEventListener('pointerdown', pressPointer);
-	clacker.addEventListener('pointermove', movePointer);
-	clacker.addEventListener('pointerup', endPointer);
-	clacker.addEventListener('pointercancel', endPointer);
+	clacker.element.addEventListener('pointerdown', pressPointer);
+	clacker.element.addEventListener('pointermove', movePointer);
+	clacker.element.addEventListener('pointerup', endPointer);
+	clacker.element.addEventListener('pointercancel', endPointer);
 	return { load, repaint: render };
 }
 
@@ -835,14 +846,14 @@ function load({ mode, name, pageCount, circular, pageContent, page }) {
 	stopAllMotion();
 	settle(0);
 	bounces.length = 0;
-	sequence = { pageCount, circular, pageContent };
+	clacker.sequence = { pageCount, circular, pageContent };
 	state.mode = mode;
 	state.page = page;
-	clacker.setAttribute('aria-label', `${name}, ${GESTURE_HINTS[mode]}`);
+	clacker.element.setAttribute('aria-label', `${name}, ${GESTURE_HINTS[mode]}`);
 	resetSpin(mode === 'spin' ? page : 0);
 	lastEvents.shown = null;
 	lastEvents.current = null;
-	reporter.reset(pageSnapshot(), sequence);
+	clacker.reporter.reset(pageSnapshot(), clacker.sequence);
 	render();
 }
 
@@ -850,8 +861,10 @@ function load({ mode, name, pageCount, circular, pageContent, page }) {
 function stopAllMotion() {
 	stopInertia();
 	stopSpinMotion();
-	if (pointer && clacker.hasPointerCapture(pointer.id)) clacker.releasePointerCapture(pointer.id);
-	pointer = null;
+	if (clacker.pointer && clacker.element.hasPointerCapture(clacker.pointer.id)) {
+		clacker.element.releasePointerCapture(clacker.pointer.id);
+	}
+	clacker.pointer = null;
 }
 
 // Put the spin at rest on `page`'s detent. Each detent is a page, counting from page 0 at 0°.
@@ -1002,8 +1015,8 @@ function renderDebug() {
 	const shown = shownPage();
 	debugFields.mode.textContent = state.mode;
 	debugFields.phase.textContent = state.phase;
-	debugFields.current.textContent = sequencePage(state.page, sequence);
-	debugFields.shown.textContent = sequencePage(shown, sequence);
+	debugFields.current.textContent = sequencePage(state.page, clacker.sequence);
+	debugFields.shown.textContent = sequencePage(shown, clacker.sequence);
 	debugFields.shownEvent.textContent = lastEvents.shown
 		? `${lastEvents.shown.page} ${lastEvents.shown.direction}`
 		: '–';
@@ -1023,13 +1036,13 @@ function renderDebug() {
 
 // Tell the calling code about any page events first, so content its handlers change shows in this frame.
 function render() {
-	if (!sequence) {
+	if (!clacker.sequence) {
 		return;
 	}
-	reporter.report(pageSnapshot());
-	clacker.dataset.mode = state.mode;
-	clacker.dataset.axis = state.mode === 'vertical' ? 'vertical' : 'horizontal';
-	clacker.style.setProperty('--spin-angle', state.spinAngle);
+	clacker.reporter.report(pageSnapshot());
+	clacker.element.dataset.mode = state.mode;
+	clacker.element.dataset.axis = state.mode === 'vertical' ? 'vertical' : 'horizontal';
+	clacker.element.style.setProperty('--spin-angle', state.spinAngle);
 	renderFlaps();
 	renderDebug();
 }
