@@ -1,4 +1,4 @@
-import { clamp, lerp, springAtRest, stepDampedSpring } from '../maths.js';
+import { clamp, lerp } from '../maths.js';
 import {
 	createPageReporter,
 	hasPage,
@@ -13,10 +13,7 @@ import {
 	tierFlapIndex
 } from '../pages.js';
 import {
-	BOUNCE_DAMPING,
-	BOUNCE_SWING_MS,
 	CLACK_KICK,
-	GRAB_FADE_MS,
 	MAX_CLACK_STRENGTH,
 	MAX_FALL_POINT,
 	MAX_FALL_PULL,
@@ -61,6 +58,7 @@ import {
 	tickBounds,
 	toppleMotion
 } from '../swipePhysics.js';
+import { createBounces } from './bounces.js';
 
 // Rest tilt in degrees, one per tier from front (tier 0) to back. Tiers further back lean less.
 const REST_TILTS = [42, 36, 30];
@@ -154,7 +152,7 @@ const state = {
 	spinDetent: 0 // The detent the seat pulls towards.
 };
 
-const bounces = []; // { half, clackedIndex, offset, velocity, rebound, grabbed }, see Clack below.
+const bounces = []; // { half, clackedIndex, offset, velocity, rebound, grabbed }, see bounces.js.
 const lastEvents = { shown: null, current: null }; // For the ?debug panel.
 
 /*
@@ -216,6 +214,9 @@ function startFrameLoop(onFrame) {
 	frameRequest = requestAnimationFrame(step);
 	return loop;
 }
+
+// The sections, each given what it needs from the others.
+const { clack, grabBounces } = createBounces(clacker, { render, startFrameLoop });
 
 // The content of the page at an unbounded page index, or null past a limit, where there's no page.
 function pageAt(index) {
@@ -474,17 +475,7 @@ function updateFall(inertia) {
 	inertia.fall = { low, to, direction, fallStartMs, pull, flapIndex, looseness, clacked: false };
 }
 
-// Clack, knock-back and rebound
-
-/*
-	Each clack starts a bounce: a spring in the half the flap landed in.
-	Its `offset` is how far the clacked flap has rebounded towards the hinge, in
-	drawn degrees, and the flaps beneath it are knocked back by KNOCK_BACK
-	shares of it. A bounce tracks its flap by index, not by element, so it
-	carries on when the moving flap hands over to a tier at the end of a tick.
-	Bounces run on their own frame loop, so they carry on after settle.
-*/
-let bounceLoop = null;
+// Clack
 
 // Clack once the falling flap reaches the stack, or once travel gets there first or inertia lands.
 function checkClack(inertia, landed) {
@@ -505,40 +496,7 @@ function checkClack(inertia, landed) {
 		return;
 	}
 	const half = fall.direction > 0 ? 'end' : 'start';
-	bounces.push({ half, clackedIndex: fall.flapIndex, offset: 0, velocity: kick, rebound: 1, grabbed: false });
-	startBounces();
-}
-
-// One loop moves every bounce, so a clack while bounces are moving just joins it.
-function startBounces() {
-	if (bounceLoop?.running) {
-		return;
-	}
-	bounceLoop = startFrameLoop((frameMs) => {
-		stepBounces(frameMs);
-		// Inertia renders every frame itself.
-		if (state.phase !== 'inertia') render();
-		return bounces.length > 0;
-	});
-}
-
-// Move each bounce's spring on by `frameMs` and drop the ones at rest.
-function stepBounces(frameMs) {
-	for (const bounce of bounces) {
-		const spring = stepDampedSpring(bounce.offset, bounce.velocity, frameMs, BOUNCE_SWING_MS, BOUNCE_DAMPING);
-		bounce.offset = spring.offset;
-		bounce.velocity = spring.velocity;
-		if (bounce.grabbed) bounce.rebound = Math.max(0, bounce.rebound - frameMs / GRAB_FADE_MS);
-	}
-	for (let index = bounces.length - 1; index >= 0; index--) {
-		const bounce = bounces[index];
-		if (springAtRest(bounce.offset, bounce.velocity)) bounces.splice(index, 1);
-	}
-}
-
-// The finger takes over these flaps, so their rebounds fade out. The knock-backs beneath carry on.
-function grabBounces(flapIndices) {
-	for (const bounce of bounces) if (flapIndices.includes(bounce.clackedIndex)) bounce.grabbed = true;
+	clack(half, fall.flapIndex, kick);
 }
 
 // Commit `pageDelta` and return the clacker to rest. The flap resets to the start half instantly.
