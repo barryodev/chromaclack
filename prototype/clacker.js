@@ -43,7 +43,7 @@ import {
 	spinDownTime,
 	spinDownTimeTo,
 	stepSpinSeat
-} from './spin.js';
+} from './spinPhysics.js';
 import {
 	COAST_DEGREES_PER_PIXEL,
 	DRAG_DEGREES_PER_PIXEL,
@@ -60,7 +60,7 @@ import {
 	swipeRange,
 	tickBounds,
 	toppleMotion
-} from './swipe.js';
+} from './swipePhysics.js';
 
 // Rest tilt in degrees, one per tier from front (tier 0) to back. Tiers further back lean less.
 const REST_TILTS = [42, 36, 30];

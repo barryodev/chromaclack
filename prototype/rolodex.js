@@ -1,7 +1,7 @@
 // Rolodex motion: looseness, falls, clacks and bounces (see Rolodex motion in GLOSSARY.md).
 
 import { clamp, lerp } from './maths.js';
-import { tickBounds } from './swipe.js';
+import { tickBounds } from './swipePhysics.js';
 
 // Looseness runs from 0, where a fast swipe ticks evenly, to 1, where the rolodex wobbles are at full
 // strength. Speeds are flap speeds in °/ms, so they suit mouse and touch alike.

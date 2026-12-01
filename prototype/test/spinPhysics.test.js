@@ -17,7 +17,7 @@ import {
 	spinDownTime,
 	spinDownTimeTo,
 	stepSpinSeat
-} from '../spin.js';
+} from '../spinPhysics.js';
 
 const centre = { x: 0, y: 0 };
 const sampleAt = (time, x, y) => ({ x, y, time });
