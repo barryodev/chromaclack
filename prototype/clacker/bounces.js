@@ -4,12 +4,13 @@ import { springAtRest, stepDampedSpring } from '../maths.js';
 import { BOUNCE_DAMPING, BOUNCE_SWING_MS, GRAB_FADE_MS } from '../rolodex.js';
 
 /*
-	Each clack starts a bounce: a spring in the half the flap landed in.
-	Its `offset` is how far the clacked flap has rebounded towards the hinge, in
-	drawn degrees, and the flaps beneath it are knocked back by KNOCK_BACK
-	shares of it. A bounce tracks its flap by index, not by element, so it
-	carries on when the moving flap hands over to a tier at the end of a tick.
-	Bounces run on their own frame loop, so they carry on after settle.
+	Each clack starts a bounce: a spring in the half the flap landed in. Its `offset` is how far the
+	clacked flap has rebounded towards the hinge, in drawn degrees. The flaps beneath it are knocked back
+	the other way, each by a fraction of that offset. KNOCK_BACK lists the fractions, from the flap just
+	beneath downwards, and any flap deeper than the list takes its last fraction.
+
+	A bounce tracks its flap by index, not by element, so it carries on when the moving flap hands over
+	to a tier at the end of a tick. Bounces run on their own frame loop, so they carry on after settle.
 
 	The bounces live in clacker.bounces, because drawing reads them every frame.
 	Returns clack() and grabBounces().
