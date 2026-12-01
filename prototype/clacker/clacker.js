@@ -6,14 +6,13 @@ import {
 	spinShownPage,
 	swipeShownPage
 } from '../pages.js';
-import { loosenessAt, movingTravel } from '../rolodex.js';
-import { TICK_DEGREES, completedTicks, hingeAngle } from '../swipePhysics.js';
+import { movingTravel } from '../rolodex.js';
+import { TICK_DEGREES, completedTicks } from '../swipePhysics.js';
 import { createBounces } from './bounces.js';
 import { createSwipe } from './swipe.js';
 import { createSpin } from './spin.js';
 import { createDrawing } from './drawing.js';
-
-const SLOW_MO_FACTOR = 0.2; // ?debug slow-mo slows inertia and the seat by this much.
+import { createDebug } from './debug.js';
 
 // The gesture each mode takes. The clacker's aria-label puts the calling code's name for the tab before it.
 const GESTURE_HINTS = {
@@ -21,12 +20,6 @@ const GESTURE_HINTS = {
 	horizontal: 'swipe left or right',
 	spin: 'spin'
 };
-
-const debugParam = new URLSearchParams(location.search).get('debug');
-const debugPanel = debugParam !== null && debugParam !== 'false' ? document.querySelector('.debug') : null;
-const debugFields = debugPanel
-	? Object.fromEntries([...debugPanel.querySelectorAll('[data-debug]')].map((el) => [el.dataset.debug, el]))
-	: {};
 
 /*
 	Travel is how far the swipe has turned flaps over the hinge since it
@@ -71,17 +64,6 @@ const clacker = {
 	lastEvents
 };
 
-let slowMo = false; // Only the ?debug panel can turn this on.
-
-// How fast motion the clacker drives itself runs: 1 normally, SLOW_MO_FACTOR in slow-mo.
-function timeScale() {
-	if (slowMo) {
-		return SLOW_MO_FACTOR;
-	} else {
-		return 1;
-	}
-}
-
 /*
 	Run `onFrame(frameMs)` once per frame, just before the browser paints, for
 	as long as it returns true. frameMs is the time since the last frame,
@@ -118,18 +100,13 @@ function startFrameLoop(onFrame) {
 // Each file in clacker/ looks after one job, such as the swipe or the bounces, and exports a factory
 // function that sets it up. They're set up here, and each is handed the functions it calls from the others.
 const { clack, grabBounces } = createBounces(clacker, { render, startFrameLoop });
-const { startSwipe, dragSwipe, releaseSwipe, stopInertia, settle, tickLooseness } = createSwipe(clacker, {
-	render,
-	startFrameLoop,
-	clack,
-	grabBounces,
-	travelPage,
-	drawnHingeAngle
-});
+const { startSwipe, dragSwipe, releaseSwipe, stopInertia, settle, tickLooseness } =
+	createSwipe(clacker, { render, startFrameLoop, clack, grabBounces, travelPage, drawnHingeAngle });
 const { startSpin, dragSpin, releaseSpin, stopSpinMotion, resetSpin, spinHeading, seatDetent } =
 	createSpin(clacker, { render, startFrameLoop });
 const { renderFlaps, flapsBackToFront } =
 	createDrawing(clacker, { facePage, drawnHingeAngle, tickLooseness, pageAt });
+const { renderDebug, timeScale } = createDebug(clacker, { render, shownPage, tickLooseness });
 
 // The content of the page at an unbounded page index, or null past a limit, where there's no page.
 function pageAt(index) {
@@ -273,33 +250,6 @@ function pageSnapshot() {
 	return { page: shownPage(), idle: state.phase === 'idle' };
 }
 
-// Fill the ?debug panel from state.
-function renderDebug() {
-	if (!debugPanel) {
-		return;
-	}
-	const shown = shownPage();
-	debugFields.mode.textContent = state.mode;
-	debugFields.phase.textContent = state.phase;
-	debugFields.current.textContent = sequencePage(state.page, clacker.sequence);
-	debugFields.shown.textContent = sequencePage(shown, clacker.sequence);
-	debugFields.shownEvent.textContent = lastEvents.shown
-		? `${lastEvents.shown.page} ${lastEvents.shown.direction}`
-		: '–';
-	debugFields.currentEvent.textContent = lastEvents.current?.page ?? '–';
-	debugFields.travel.textContent = `${state.travel.toFixed(1)}° / ${state.target}°`;
-	debugFields.angle.textContent = `${hingeAngle(state.travel).toFixed(1)}°`;
-	debugFields.velocity.textContent = `${state.velocity.toFixed(4)} °/ms`;
-	const nowLooseness = loosenessAt(Math.abs(state.velocity));
-	debugFields.looseness.textContent = `${tickLooseness().toFixed(2)} (now ${nowLooseness.toFixed(2)})`;
-	debugFields.releaseSpeed.textContent = `${state.releaseSpeed.toFixed(2)} px/ms`;
-	debugFields.ticks.textContent = `${completedTicks(state.travel)} / ${state.target / TICK_DEGREES}`;
-	debugFields.spin.textContent = `${state.spinAngle.toFixed(1)}°`;
-	debugFields.spinVelocity.textContent = `${state.spinVelocity.toFixed(4)} °/ms`;
-	debugFields.slowMo.textContent = slowMo ? `${SLOW_MO_FACTOR}×` : 'off';
-	slowMoToggle.checked = slowMo;
-}
-
 // Tell the calling code about any page events first, so content its handlers change shows in this frame.
 function render() {
 	if (!clacker.sequence) {
@@ -313,27 +263,3 @@ function render() {
 	renderDebug();
 }
 
-/*
-	Slow-mo toggle: the checkbox in the debug panel, or the S key. Both are wired
-	up only with ?debug, so S does nothing on the normal page.
-*/
-const slowMoToggle = debugPanel?.querySelector('[data-debug-control="slow-mo"]');
-
-function setSlowMo(on) {
-	slowMo = on;
-	render();
-}
-
-if (debugPanel) {
-	debugPanel.hidden = false;
-	slowMoToggle.addEventListener('change', () => setSlowMo(slowMoToggle.checked));
-	document.addEventListener('keydown', (event) => {
-		if (event.key.toLowerCase() !== 's' || event.repeat) {
-			return;
-		}
-		if (event.ctrlKey || event.metaKey || event.altKey) {
-			return;
-		}
-		setSlowMo(!slowMo);
-	});
-}
